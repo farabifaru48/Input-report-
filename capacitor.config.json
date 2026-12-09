@@ -1,0 +1,12 @@
+{
+  "appId": "com.dsffashion.dailyinput",
+  "appName": "DSF Daily Input",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

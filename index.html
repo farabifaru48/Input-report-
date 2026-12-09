@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b365d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DSF Daily Input Report</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/jpeg" href="./logo.jpg" />
+  <link rel="apple-touch-icon" href="./logo.jpg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand-left">
+          <img src="./logo.jpg" alt="DSF Logo" class="brand-logo" />
+          <div class="brand-wrap">
+            <h1 class="brand-title" id="topbarCompany">DSF Fashion Ltd</h1>
+            <div class="brand-sub">
+              <span id="topbarOfficer">Officer: Not Set</span>
+              <span class="pill-badge" id="storageStatusBadge">Device Local</span>
+            </div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn hidden" id="installPwaBtn">Install</button>
+          <button type="button" class="icon-btn" id="quickPreviewBtn">Report</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- TAB 1: DAILY INPUT -->
+      <section class="tab-panel active" id="tab-input">
+        <div class="card">
+          <div class="status-strip">
+            <div class="status-box">
+              <label class="status-label" for="entryDateInput">Report Date</label>
+              <input type="date" id="entryDateInput" class="status-input" />
+              <div class="chip-row" style="margin-top:6px;">
+                <button type="button" class="chip" id="quickTodayBtn" style="min-height:24px; font-size:11px; padding:2px 8px;">Today</button>
+                <button type="button" class="chip" id="quickYesterdayBtn" style="min-height:24px; font-size:11px; padding:2px 8px;">Yesterday</button>
+              </div>
+            </div>
+            <div class="status-box">
+              <span class="status-label">Prepared By</span>
+              <button type="button" class="officer-btn" id="openOfficerModalBtn">
+                <span id="officerDisplayText">Tap to set</span>
+                <span>&#9998;</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="kpi-row">
+            <div class="kpi-box">
+              <span class="kpi-val" id="kpiLines">0</span>
+              <span class="kpi-lbl">Lines</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-val" id="kpiRows">0</span>
+              <span class="kpi-lbl">Entries</span>
+            </div>
+            <div class="kpi-box highlight">
+              <span class="kpi-val" id="kpiTotal">0</span>
+              <span class="kpi-lbl">Total Pcs</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add / Edit Entry Form -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="formTitle">Add Line Input</h2>
+              <p class="card-subtitle">Auto-saved locally as you add entries</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm hidden" id="cancelEditBtn">Cancel Edit</button>
+          </div>
+
+          <form id="entryForm" autocomplete="off">
+            <div class="form-grid">
+              <div class="form-field full">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <label class="field-label" for="inputLineSelect">Line No (your saved lines auto-load)</label>
+                  <button type="button" class="btn btn-outline btn-sm" id="changeMyLinesBtn" style="min-height:26px; font-size:11px; padding:0 8px;">Edit My Lines</button>
+                </div>
+                <div class="chip-row" id="lineChips" style="margin-bottom:6px;"></div>
+                <select id="inputLineSelect" class="select" required></select>
+              </div>
+
+              <div class="form-field autocomplete-wrap">
+                <label class="field-label" for="inputStyle">Style</label>
+                <input
+                  type="text"
+                  id="inputStyle"
+                  class="input"
+                  list="styleSuggestions"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  placeholder="e.g. 141 OD or type edu..."
+                  required
+                />
+                <div id="stylePredictBar" class="predict-bar hidden"></div>
+                <datalist id="styleSuggestions"></datalist>
+              </div>
+
+              <div class="form-field autocomplete-wrap">
+                <label class="field-label" for="inputColor">Color</label>
+                <input
+                  type="text"
+                  id="inputColor"
+                  class="input"
+                  list="colorSuggestions"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  placeholder="e.g. 50P AOP or type wh..."
+                  required
+                />
+                <div id="colorPredictBar" class="predict-bar hidden"></div>
+                <datalist id="colorSuggestions"></datalist>
+              </div>
+
+              <div class="form-field full">
+                <span class="field-label">Recent Styles &amp; Colors (tap to fill)</span>
+                <div class="chip-row" id="recentComboChips"></div>
+              </div>
+
+              <div class="form-field full">
+                <label class="field-label" for="inputPcs">Input (pcs)</label>
+                <input
+                  type="number"
+                  id="inputPcs"
+                  class="input"
+                  inputmode="numeric"
+                  min="1"
+                  step="1"
+                  placeholder="e.g. 727"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="submitEntryBtn">+ Add Input</button>
+            </div>
+
+            <div id="duplicateConfirm" class="inline-confirm hidden">
+              <span id="duplicateConfirmText">This Line + Style + Color already exists today.</span>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-primary btn-sm" id="mergeDuplicateBtn">Add to Existing</button>
+                <button type="button" class="btn btn-outline btn-sm" id="keepSeparateBtn">Keep Separate</button>
+                <button type="button" class="btn btn-outline btn-sm" id="cancelDuplicateBtn">Cancel</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Today's Entries List -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Today's Input Entries</h2>
+              <p class="card-subtitle" id="entriesDateLabel">Date: --</p>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm hidden" id="clearDayBtn">Clear Day</button>
+          </div>
+
+          <div id="clearDayConfirm" class="inline-confirm hidden">
+            <span>Clear all entries for this date?</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-danger btn-sm" id="confirmClearDayBtn">Yes, Clear</button>
+              <button type="button" class="btn btn-outline btn-sm" id="cancelClearDayBtn">No</button>
+            </div>
+          </div>
+
+          <div id="yesterdayRepeatBar" class="inline-confirm hidden" style="background:#eff6ff; border-color:#93c5fd; color:#1e3a8a; margin-top:0; margin-bottom:10px;">
+            <span id="yesterdayRepeatText">Quick fill from previous day?</span>
+            <div class="chip-row" id="yesterdayRepeatChips" style="width:100%;"></div>
+          </div>
+
+          <div id="entriesContainer"></div>
+
+          <div class="btn-row" id="goReportRow">
+            <button type="button" class="btn btn-whatsapp" id="generateReportBtn">
+              Preview &amp; Share WhatsApp Report
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: REPORT & WHATSAPP SHARE -->
+      <section class="tab-panel" id="tab-report">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">WhatsApp Report Preview</h2>
+              <p class="card-subtitle">Ready-to-send PNG image &amp; automatic message</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="refreshReportBtn">Refresh</button>
+          </div>
+
+          <div class="segmented" style="margin-bottom:10px;">
+            <button type="button" class="seg-btn active" data-report-theme="modern">Modern Report</button>
+            <button type="button" class="seg-btn" data-report-theme="classic">Classic Table</button>
+          </div>
+
+          <div class="form-field" style="margin-bottom:12px;">
+            <label class="field-label" for="reportLineFilter">Line Scope (All Lines or Line-wise)</label>
+            <select id="reportLineFilter" class="select">
+              <option value="ALL">All Lines (Combined Report)</option>
+            </select>
+          </div>
+
+          <div class="canvas-wrap">
+            <img id="reportPreviewImg" class="report-preview-img" alt="Daily Input Report Preview" />
+            <div id="reportEmptyNote" class="empty-state hidden">
+              Add at least one entry in the Input tab to generate your report image.
+            </div>
+          </div>
+
+          <div class="msg-preview-box" id="waCaptionPreview"></div>
+
+          <div class="form-field" style="margin-top:10px;">
+            <label class="field-label" for="reportNoteInput">Optional Footer Note on Image (leave blank if not needed)</label>
+            <input type="text" id="reportNoteInput" class="input" placeholder="e.g. Shift A / All lines running" />
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-whatsapp" id="shareWaBtn">
+              Share to WhatsApp
+            </button>
+            <button type="button" class="btn btn-primary" id="downloadPngBtn">
+              Download PNG
+            </button>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline btn-sm" id="copyCaptionBtn">Copy Message</button>
+            <button type="button" class="btn btn-outline btn-sm" id="copyTextTableBtn">Copy Text Table</button>
+            <button type="button" class="btn btn-outline btn-sm" id="exportDayCsvBtn">Export CSV (ERP)</button>
+            <a class="btn btn-outline btn-sm" id="waTextFallbackLink" href="#" rel="noopener">Open WhatsApp Text</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: HISTORY (DAILY & MONTHLY) -->
+      <section class="tab-panel" id="tab-history">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Saved Input Records</h2>
+              <p class="card-subtitle" id="historySourceLabel">Local &amp; Server Saved Data</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="syncNowBtn">Sync Server</button>
+          </div>
+
+          <div class="segmented cols-3" style="margin-bottom: 12px;">
+            <button type="button" class="seg-btn active" data-history-view="daily">Daily</button>
+            <button type="button" class="seg-btn" data-history-view="monthly">Monthly</button>
+            <button type="button" class="seg-btn" data-history-view="linewise">Line-wise</button>
+          </div>
+
+          <div class="form-grid" style="margin-bottom: 12px;">
+            <div class="form-field" id="dailyFilterWrap">
+              <label class="field-label" for="historyDateFilter">Filter Date (optional)</label>
+              <input type="date" id="historyDateFilter" class="input" />
+            </div>
+            <div class="form-field hidden" id="monthlyFilterWrap">
+              <label class="field-label" for="historyMonthFilter">Select Month</label>
+              <input type="month" id="historyMonthFilter" class="input" />
+            </div>
+            <div class="form-field hidden" id="lineFilterWrap">
+              <label class="field-label" for="historyLineFilter">Select Line</label>
+              <select id="historyLineFilter" class="select"></select>
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="historyOfficerFilter">Input Officer</label>
+              <select id="historyOfficerFilter" class="select">
+                <option value="ALL">All Officers</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Daily View -->
+          <div id="historyDailyView">
+            <div id="dailyHistoryList" class="history-list"></div>
+          </div>
+
+          <!-- Monthly View -->
+          <div id="historyMonthlyView" class="hidden">
+            <div class="kpi-row" style="margin-top:0; margin-bottom:12px;">
+              <div class="kpi-box highlight">
+                <span class="kpi-val" id="mKpiTotal">0</span>
+                <span class="kpi-lbl">Monthly Pcs</span>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-val" id="mKpiDays">0</span>
+                <span class="kpi-lbl">Days</span>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-val" id="mKpiAvg">0</span>
+                <span class="kpi-lbl">Daily Avg</span>
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-bottom:12px; margin-top:0;">
+              <button type="button" class="btn btn-primary btn-sm" id="downloadMonthlyPngBtn">Download Monthly PNG</button>
+              <button type="button" class="btn btn-outline btn-sm" id="exportMonthlyCsvBtn">Export Monthly CSV</button>
+            </div>
+
+            <h3 class="card-title" style="margin:10px 0 8px;">Line-wise Monthly Total</h3>
+            <div id="monthlyLineBreakdown" class="history-list" style="margin-bottom:14px;"></div>
+
+            <h3 class="card-title" style="margin:10px 0 8px;">Style &amp; Color Monthly Total</h3>
+            <div class="data-table-wrap" style="margin-bottom:14px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Style</th>
+                    <th>Color</th>
+                    <th class="num">Total (pcs)</th>
+                  </tr>
+                </thead>
+                <tbody id="monthlyStyleTableBody"></tbody>
+              </table>
+            </div>
+
+            <h3 class="card-title" style="margin:10px 0 8px;">Day-by-Day Breakdown</h3>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Officer</th>
+                    <th class="num">Total (pcs)</th>
+                    <th class="num">Open</th>
+                  </tr>
+                </thead>
+                <tbody id="monthlyDayTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Line-wise Report View -->
+          <div id="historyLineView" class="hidden">
+            <div class="kpi-row" style="margin-top:0; margin-bottom:12px;">
+              <div class="kpi-box highlight">
+                <span class="kpi-val" id="lKpiTotal">0</span>
+                <span class="kpi-lbl">Line Total Pcs</span>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-val" id="lKpiDays">0</span>
+                <span class="kpi-lbl">Days Worked</span>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-val" id="lKpiAvg">0</span>
+                <span class="kpi-lbl">Daily Avg</span>
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-bottom:12px; margin-top:0;">
+              <button type="button" class="btn btn-primary btn-sm" id="downloadLinePngBtn">Download Line PNG</button>
+              <button type="button" class="btn btn-outline btn-sm" id="exportLineCsvBtn">Export Line CSV</button>
+            </div>
+
+            <h3 class="card-title" style="margin:10px 0 8px;">Style &amp; Color Summary (Selected Line)</h3>
+            <div class="data-table-wrap" style="margin-bottom:14px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Style</th>
+                    <th>Color</th>
+                    <th class="num">Total (pcs)</th>
+                  </tr>
+                </thead>
+                <tbody id="lineStyleTableBody"></tbody>
+              </table>
+            </div>
+
+            <h3 class="card-title" style="margin:10px 0 8px;">Date-by-Date Entries</h3>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Style</th>
+                    <th>Color</th>
+                    <th class="num">Input (pcs)</th>
+                  </tr>
+                </thead>
+                <tbody id="lineEntriesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS & LOCAL SERVER -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Company &amp; Officer Settings</h2>
+              <p class="card-subtitle">Saved permanently in this device</p>
+            </div>
+          </div>
+
+          <form id="settingsForm">
+            <div class="form-grid">
+              <div class="form-field full">
+                <label class="field-label" for="setCompanyName">Company Name</label>
+                <input type="text" id="setCompanyName" class="input" required />
+              </div>
+
+              <div class="form-field full">
+                <label class="field-label" for="setReportTitle">Report Title Suffix</label>
+                <input type="text" id="setReportTitle" class="input" required />
+              </div>
+
+              <div class="form-field full">
+                <label class="field-label" for="setOfficerName">Prepared By (Your Name)</label>
+                <input type="text" id="setOfficerName" class="input" placeholder="e.g. NABIL or MD: UZZAL HOSSAIN" required />
+              </div>
+
+              <div class="form-field full">
+                <span class="field-label">My Assigned Lines (tap to select — auto-loads every day)</span>
+                <div class="line-grid" id="settingsLineGrid"></div>
+                <div class="custom-line-row">
+                  <input type="text" id="settingsCustomLineInput" class="input" placeholder="Add other line (e.g. Line 16 or Sample)" />
+                  <button type="button" class="btn btn-secondary btn-sm" id="settingsAddCustomLineBtn">+ Add</button>
+                </div>
+              </div>
+
+              <div class="form-field full">
+                <label class="field-label" for="setWaMessage">WhatsApp Automatic Message</label>
+                <textarea id="setWaMessage" class="textarea"></textarea>
+              </div>
+
+              <div class="form-field full">
+                <label class="check-row">
+                  <input type="checkbox" id="setShowTimestamp" />
+                  <span>Show generated date/time at bottom of PNG report</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Save Settings</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Local Server Sync (Optional)</h2>
+              <p class="card-subtitle">Share &amp; view daily/monthly reports across factory Wi-Fi</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-field full">
+              <label class="field-label" for="setServerUrl">Local Server URL (leave blank if opened directly from server)</label>
+              <input type="url" id="setServerUrl" class="input" placeholder="e.g. http://192.168.0.105:3000" />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="testServerBtn">Test &amp; Sync Server</button>
+          </div>
+          <p class="card-subtitle" style="margin-top:8px;" id="serverHelpText">
+            When running <code>node server.js</code> on a PC or Termux, all input men save to and view Daily &amp; Monthly data from the local server automatically.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Backup &amp; Restore</h2>
+              <p class="card-subtitle">Export or import all saved local data</p>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button type="button" class="btn btn-outline" id="exportJsonBtn">Export Backup JSON</button>
+            <label class="btn btn-outline" style="cursor:pointer;">
+              Import Backup JSON
+              <input type="file" id="importJsonInput" accept="application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <button type="button" class="nav-btn active" data-tab="input">
+        <span class="nav-icon">&#9997;</span>
+        <span>Input</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="report">
+        <span class="nav-icon">&#128202;</span>
+        <span>Report</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="history">
+        <span class="nav-icon">&#128197;</span>
+        <span>Daily/Monthly</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="settings">
+        <span class="nav-icon">&#9881;</span>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Officer Quick Setup Modal -->
+  <div class="modal-backdrop hidden" id="officerModal">
+    <div class="modal-sheet">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Input Officer Setup</h2>
+          <p class="card-subtitle">Set your name &amp; line numbers once — saved on your phone</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="closeOfficerModalBtn">Close</button>
+      </div>
+      <form id="officerModalForm">
+        <div class="form-grid">
+          <div class="form-field full">
+            <label class="field-label" for="modalCompany">Company Name</label>
+            <input type="text" id="modalCompany" class="input" required />
+          </div>
+          <div class="form-field full">
+            <label class="field-label" for="modalOfficer">Your Name (Prepared by)</label>
+            <input type="text" id="modalOfficer" class="input" placeholder="e.g. NABIL" required />
+          </div>
+          <div class="form-field full">
+            <span class="field-label">Select Your Working Lines (tap your 2 lines, Line 1–15)</span>
+            <div class="line-grid" id="modalLineGrid"></div>
+            <div class="custom-line-row">
+              <input type="text" id="modalCustomLineInput" class="input" placeholder="Other line (e.g. Line 16)" />
+              <button type="button" class="btn btn-secondary btn-sm" id="modalAddCustomLineBtn">+ Add</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">Save &amp; Start Input</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden High-DPI Canvases -->
+  <canvas id="reportCanvas" class="hidden"></canvas>
+  <canvas id="monthlyCanvas" class="hidden"></canvas>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
