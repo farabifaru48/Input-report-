@@ -7,12 +7,20 @@
     CATALOG: 'dsf_daily_input_catalog_v1'
   };
 
+  // Line 13, 14, 15 are now called C1, C2, C3
   const STANDARD_LINES = [
-    ...Array.from({ length: 15 }, (_, i) => `Line ${i + 1}`),
+    ...Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`),
     'C1',
     'C2',
     'C3'
   ];
+
+  // Old names are converted automatically (also for already saved reports)
+  const LINE_ALIASES = {
+    'Line 13': 'C1',
+    'Line 14': 'C2',
+    'Line 15': 'C3'
+  };
 
   const DEFAULT_SETTINGS = {
     companyName: 'DSF Fashion Ltd',
@@ -87,17 +95,18 @@
   function normalizeLineName(raw) {
     const trimmed = String(raw || '').trim();
     if (!trimmed) return '';
-    // C1, C2, C3 style lines (keep as C1 / C2 / C3)
+    let result;
     if (/^c\s*\d+$/i.test(trimmed)) {
-      return 'C' + trimmed.replace(/^c\s*/i, '');
+      // C1, C2, C3 style lines
+      result = 'C' + trimmed.replace(/^c\s*/i, '');
+    } else if (/^\d+[a-zA-Z]*$/.test(trimmed)) {
+      result = `Line ${trimmed}`;
+    } else if (/^line\s+/i.test(trimmed)) {
+      result = 'Line ' + trimmed.replace(/^line\s+/i, '').trim();
+    } else {
+      result = trimmed;
     }
-    if (/^\d+[a-zA-Z]*$/.test(trimmed)) {
-      return `Line ${trimmed}`;
-    }
-    if (/^line\s+/i.test(trimmed)) {
-      return 'Line ' + trimmed.replace(/^line\s+/i, '').trim();
-    }
-    return trimmed;
+    return LINE_ALIASES[result] || result;
   }
 
   function lineSortKey(lineName) {
@@ -490,7 +499,7 @@
       }
       html += '</optgroup>';
     }
-    html += '<optgroup label="All Lines (1–15, C1–C3)">';
+    html += '<optgroup label="All Lines (1–12, C1–C3)">';
     for (const l of otherLines) {
       html += `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`;
     }
@@ -2280,7 +2289,7 @@
     els.setCompanyName.value = state.settings.companyName || DEFAULT_SETTINGS.companyName;
     els.setReportTitle.value = state.settings.reportTitle || DEFAULT_SETTINGS.reportTitle;
     els.setOfficerName.value = state.settings.officerName || '';
-    state.settingsSelectedLines = [...(state.settings.defaultLines || [])];
+    state.settingsSelectedLines = (state.settings.defaultLines || []).map(normalizeLineName);
     refreshSettingsGrid();
     els.setWaMessage.value = state.settings.waMessage || DEFAULT_SETTINGS.waMessage;
     els.setShowTimestamp.checked = Boolean(state.settings.showTimestamp);
@@ -2304,7 +2313,7 @@
   function openOfficerModal() {
     els.modalCompany.value = state.settings.companyName || DEFAULT_SETTINGS.companyName;
     els.modalOfficer.value = state.settings.officerName || '';
-    state.modalSelectedLines = [...(state.settings.defaultLines || [])];
+    state.modalSelectedLines = (state.settings.defaultLines || []).map(normalizeLineName);
     refreshModalGrid();
     els.officerModal.classList.remove('hidden');
   }
