@@ -7,7 +7,12 @@
     CATALOG: 'dsf_daily_input_catalog_v1'
   };
 
-  const STANDARD_LINES = Array.from({ length: 15 }, (_, i) => `Line ${i + 1}`);
+  const STANDARD_LINES = [
+    ...Array.from({ length: 15 }, (_, i) => `Line ${i + 1}`),
+    'C1',
+    'C2',
+    'C3'
+  ];
 
   const DEFAULT_SETTINGS = {
     companyName: 'DSF Fashion Ltd',
@@ -82,6 +87,10 @@
   function normalizeLineName(raw) {
     const trimmed = String(raw || '').trim();
     if (!trimmed) return '';
+    // C1, C2, C3 style lines (keep as C1 / C2 / C3)
+    if (/^c\s*\d+$/i.test(trimmed)) {
+      return 'C' + trimmed.replace(/^c\s*/i, '');
+    }
     if (/^\d+[a-zA-Z]*$/.test(trimmed)) {
       return `Line ${trimmed}`;
     }
@@ -92,7 +101,11 @@
   }
 
   function lineSortKey(lineName) {
-    const match = String(lineName).match(/(\d+)/);
+    const s = String(lineName).trim();
+    // C1, C2, C3 come after Line 1–15
+    const cMatch = s.match(/^C\s*(\d+)$/i);
+    if (cMatch) return 1000 + Number(cMatch[1]);
+    const match = s.match(/(\d+)/);
     return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
   }
 
@@ -477,7 +490,7 @@
       }
       html += '</optgroup>';
     }
-    html += '<optgroup label="All Lines (1–15)">';
+    html += '<optgroup label="All Lines (1–15, C1–C3)">';
     for (const l of otherLines) {
       html += `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`;
     }
@@ -914,17 +927,52 @@
   }
 
   // Canvas helper for wrapped text
+  // Long names without spaces (e.g. SS27-T3-M3-TSH70/0831) are now broken at - / _
+  // or by character so they never overflow into the next column.
   function wrapText(ctx, text, maxWidth) {
-    const words = String(text || '').split(/\s+/);
+    const words = String(text || '').split(/\s+/).filter(Boolean);
     const lines = [];
     let current = '';
+    const fits = (s) => ctx.measureText(s).width <= maxWidth;
+
     for (const word of words) {
       const test = current ? `${current} ${word}` : word;
-      if (ctx.measureText(test).width <= maxWidth) {
+      if (fits(test)) {
         current = test;
-      } else {
-        if (current) lines.push(current);
+        continue;
+      }
+      if (current) {
+        lines.push(current);
+        current = '';
+      }
+      if (fits(word)) {
         current = word;
+        continue;
+      }
+      // Word is too long for the column: break at - / _ first, then by character
+      const parts = word.match(/[^-/_]+[-/_]*|[-/_]+/g) || [word];
+      for (const part of parts) {
+        const t = current + part;
+        if (fits(t)) {
+          current = t;
+          continue;
+        }
+        if (current) {
+          lines.push(current);
+          current = '';
+        }
+        if (fits(part)) {
+          current = part;
+          continue;
+        }
+        for (const ch of part) {
+          if (fits(current + ch)) {
+            current += ch;
+          } else {
+            if (current) lines.push(current);
+            current = ch;
+          }
+        }
       }
     }
     if (current) lines.push(current);
@@ -961,17 +1009,20 @@
     const cardW = width - outerPad * 2;
     const innerPad = 20;
     const tableW = cardW - innerPad * 2;
-    const colWidths = [108, 142, 224, 130]; // sum = 604
+    const colWidths = [84, 196, 196, 128]; // sum = 604 (wider Style column)
 
     const { groups, grandTotal } = groupEntriesByLine(report.entries);
     const fontFamily = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-    ctx.font = `14.5px ${fontFamily}`;
 
     const rows = [];
     for (const g of groups) {
       g.items.forEach((item, idx) => {
+        // Measure with the same font that is used while drawing each column
+        ctx.font = `700 13.5px ${fontFamily}`;
         const lineWrapped = wrapText(ctx, item.line, colWidths[0] - 18);
+        ctx.font = `600 14px ${fontFamily}`;
         const styleWrapped = wrapText(ctx, item.style, colWidths[1] - 18);
+        ctx.font = `500 14px ${fontFamily}`;
         const colorWrapped = wrapText(ctx, item.color, colWidths[2] - 18);
         const maxLines = Math.max(lineWrapped.length, styleWrapped.length, colorWrapped.length);
         const rowH = Math.max(40, maxLines * 20 + 18);
@@ -1244,13 +1295,14 @@
     const padTop = 26;
     const padBottom = 26;
     const tableWidth = width - padX * 2;
-    const colWidths = [110, 145, 225, 132]; // sum = 612
+    const colWidths = [90, 200, 194, 128]; // sum = 612 (wider Style column)
 
     const { groups, grandTotal } = groupEntriesByLine(report.entries);
 
     // Pre-calculate rows & heights
     const fontFamily = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-    ctx.font = `15px ${fontFamily}`;
+    // Measure with the same font that is used while drawing the cells
+    ctx.font = `500 14.5px ${fontFamily}`;
 
     const rows = [];
     for (const g of groups) {
